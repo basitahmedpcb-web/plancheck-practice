@@ -3,7 +3,7 @@ import os
 from datetime import date
 from flask import Flask, jsonify, render_template, request
 from agent import build_verified_schedule, extract_tasks
-from calendar_io import export_schedule_to_ics, extract_pdf_text, parse_busy_events
+from calendar_io import extract_pdf_text, generate_schedule_ics, parse_busy_events
 
 app = Flask(__name__)
 
@@ -57,9 +57,7 @@ def generate():
 
         ics_content = ""
         if result["verification"].get("passed"):
-            ics_path = export_schedule_to_ics(result["sessions"], "plancheck_schedule.ics")
-            with open(ics_path, "r", encoding="utf-8") as f:
-                ics_content = f.read()
+            ics_content = generate_schedule_ics(result["sessions"])
 
         return jsonify({
             "reason": plan,

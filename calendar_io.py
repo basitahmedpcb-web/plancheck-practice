@@ -1,3 +1,5 @@
+import os
+import tempfile
 from datetime import date, datetime
 from icalendar import Calendar, Event
 from pypdf import PdfReader
@@ -40,9 +42,8 @@ def parse_busy_events(ics_content: bytes | str) -> list[dict]:
     return sorted(busy_slots, key=lambda x: x["start"])
 
 
-def export_schedule_to_ics(
-    sessions: list[dict], output_path: str = "plancheck_schedule.ics"
-) -> str:
+def generate_schedule_ics(sessions: list[dict]) -> str:
+    """Build an iCalendar (.ics) string completely in memory with no disk writes."""
     cal = Calendar()
     cal.add("prodid", "-//PlanCheck Study & Project Scheduler//EN")
     cal.add("version", "2.0")
@@ -55,8 +56,18 @@ def export_schedule_to_ics(
         event.add("description", f"Task ID: {session.get('task_id', '')}")
         cal.add_component(event)
 
-    with open(output_path, "wb") as f:
-        f.write(cal.to_ical())
+    return cal.to_ical().decode("utf-8")
+
+
+def export_schedule_to_ics(
+    sessions: list[dict], output_path: str | None = None
+) -> str:
+    if output_path is None:
+        output_path = os.path.join(tempfile.gettempdir(), "plancheck_schedule.ics")
+
+    ics_text = generate_schedule_ics(sessions)
+    with open(output_path, "w", encoding="utf-8", newline="") as f:
+        f.write(ics_text)
 
     return output_path
 
