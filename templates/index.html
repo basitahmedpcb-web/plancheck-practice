@@ -3,160 +3,1777 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PlanCheck — Constraint-Verified AI Scheduler</title>
+  <title>PlanCheck — Constraint-Verified Scheduler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0f19;
-      --card: #111827;
-      --border: #1f2937;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #3b82f6;
-      --green: #10b981;
-      --red: #ef4444;
+      --bg-cream: #FAF6F0;
+      --bg-latte: #EFE5D8;
+      --bg-caramel: #E6D3BE;
+      --card-ivory: #FFFDF9;
+      --surface-warm: #FCF9F4;
+      --border-sand: #E5D9CA;
+      --border-strong: #D5C3AE;
+      --text-espresso: #2C1D15;
+      --text-taupe: #7A6658;
+      --btn-roast: #4A3225;
+      --btn-roast-hover: #332117;
+      --accent-copper: #B06A3B;
+      --accent-copper-soft: rgba(176, 106, 59, 0.11);
+      --sage-text: #2D6A4F;
+      --sage-bg: #E8F3EE;
+      --sage-border: #C1DFD0;
+      --danger-text: #9E2A2B;
+      --danger-bg: #FDF1EF;
+      --danger-border: #EBC4BF;
+      --shadow-espresso: 0 18px 40px -15px rgba(59, 40, 30, 0.08);
+      --shadow-elevated: 0 24px 50px -18px rgba(44, 29, 21, 0.15);
+      --radius-card: 18px;
+      --radius-control: 12px;
+      --font-serif: "Fraunces", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    header { max-width: 1200px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: center; }
-    header h1 { margin: 0; font-size: 1.5rem; }
-    header span { color: var(--accent); }
-    .badge-top { background: #1e293b; border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--muted); }
-    .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 14px 0 6px; }
-    label:first-of-type { margin-top: 0; }
-    textarea, input[type="date"], input[type="number"], input[type="file"] {
-      width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
-      padding: 10px; border-radius: 8px; font-size: 0.9rem;
+
+    *, *::before, *::after {
+      box-sizing: border-box;
     }
-    textarea { min-height: 110px; resize: vertical; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    button {
-      width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 8px;
-      background: var(--accent); color: white; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+
+    html {
+      scroll-behavior: smooth;
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-download { background: var(--green); margin-top: 14px; }
-    .stages { display: grid; gap: 16px; }
-    .stage-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    .stage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .stage-num { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
-    .pill { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-    .pill-pass { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
-    .pill-fail { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.4); }
-    .item-list { margin: 0; padding-left: 18px; color: #d1d5db; font-size: 0.9rem; line-height: 1.6; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .checks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
-    .check-box { background: #0f172a; padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; border: 1px solid var(--border); }
-    .attempt-box { background: #0f172a; border-left: 3px solid var(--accent); padding: 8px 12px; margin-top: 8px; font-size: 0.83rem; border-radius: 4px; }
-    .error-banner { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--red); color: #fca5a5; padding: 12px; border-radius: 8px; margin-bottom: 16px; display: none; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-espresso);
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(circle at 10% 8%, rgba(239, 229, 216, 0.92) 0%, rgba(239, 229, 216, 0) 42%),
+        radial-gradient(circle at 90% 12%, rgba(230, 211, 190, 0.68) 0%, rgba(230, 211, 190, 0) 40%),
+        radial-gradient(rgba(122, 102, 88, 0.15) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      background-attachment: fixed;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 1. Sticky Top App Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 246, 240, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-sand);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 28px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--btn-roast);
+      color: var(--bg-cream);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px -8px rgba(44, 29, 21, 0.55);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-name {
+      font-family: var(--font-serif);
+      font-size: 1.24rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-espresso);
+    }
+
+    .brand-name em {
+      font-style: italic;
+      color: var(--accent-copper);
+      font-weight: 500;
+    }
+
+    .brand-sub {
+      font-size: 0.73rem;
+      font-weight: 500;
+      color: var(--text-taupe);
+      letter-spacing: 0.01em;
+    }
+
+    /* Live 4-Stage Pipeline Pill Bar */
+    .pipeline-bar {
+      justify-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: 999px;
+      box-shadow: 0 8px 20px -14px rgba(59, 40, 30, 0.16);
+    }
+
+    .pipe-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-taupe);
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .pipe-num {
+      font-size: 0.68rem;
+      font-weight: 700;
+      opacity: 0.8;
+    }
+
+    .pipe-arrow {
+      font-size: 0.72rem;
+      color: var(--border-strong);
+      user-select: none;
+    }
+
+    .pipe-step.is-active {
+      background: var(--accent-copper-soft);
+      color: var(--accent-copper);
+      box-shadow: inset 0 0 0 1px rgba(176, 106, 59, 0.28);
+    }
+
+    .pipe-step.is-done {
+      background: var(--sage-bg);
+      color: var(--sage-text);
+      box-shadow: inset 0 0 0 1px var(--sage-border);
+    }
+
+    /* Topbar Right Actions */
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preset-menu-wrap {
+      position: relative;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-sand);
+      background: var(--card-ivory);
+      color: var(--text-espresso);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent-copper);
+      background: var(--surface-warm);
+    }
+
+    .preset-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 264px;
+      padding: 8px;
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: 14px;
+      box-shadow: var(--shadow-elevated);
+      display: none;
+      z-index: 60;
+    }
+
+    .preset-dropdown.is-open {
+      display: grid;
+      gap: 4px;
+    }
+
+    .preset-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background-color 0.16s ease;
+    }
+
+    .preset-item:hover {
+      background: var(--bg-latte);
+    }
+
+    .preset-item-title {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+    }
+
+    .preset-item-sub {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--text-taupe);
+      margin-top: 2px;
+    }
+
+    .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 11px;
+      border: 1px solid var(--border-sand);
+      background: var(--bg-latte);
+      color: var(--text-taupe);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: not-allowed;
+      opacity: 0.65;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-export.is-ready {
+      cursor: pointer;
+      opacity: 1;
+      background: var(--sage-bg);
+      border-color: var(--sage-border);
+      color: var(--sage-text);
+      box-shadow: 0 8px 18px -10px rgba(45, 106, 79, 0.35);
+    }
+
+    .btn-export.is-ready:hover {
+      background: #DCEEE4;
+      transform: translateY(-1px);
+    }
+
+    /* 2. Asymmetric App Shell */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 28px 56px;
+      display: grid;
+      grid-template-columns: 400px minmax(0, 1fr);
+      gap: 26px;
+      align-items: start;
+    }
+
+    /* Left Sidebar: Planner Studio */
+    .sidebar {
+      position: sticky;
+      top: 84px;
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-espresso);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border-sand);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .sidebar-kicker {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-copper);
+    }
+
+    .sidebar-title {
+      margin: 2px 0 0;
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+    }
+
+    .step-card {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-sand);
+    }
+
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+      letter-spacing: 0.01em;
+    }
+
+    .step-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-latte);
+      color: var(--accent-copper);
+    }
+
+    .step-hint {
+      font-size: 0.71rem;
+      color: var(--text-taupe);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 86px;
+      max-height: 240px;
+      overflow-y: auto;
+      resize: none;
+      font-family: var(--font-sans);
+      font-size: 0.87rem;
+      line-height: 1.5;
+      color: var(--text-espresso);
+      background: var(--surface-warm);
+      border: 1px solid var(--border-sand);
+      border-radius: var(--radius-control);
+      padding: 10px 12px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    textarea::placeholder {
+      color: #A29182;
+    }
+
+    textarea:focus,
+    .pill-input input:focus {
+      outline: none;
+      background: var(--card-ivory);
+      border-color: var(--accent-copper);
+      box-shadow: 0 0 0 3px rgba(176, 106, 59, 0.14);
+    }
+
+    /* Compact Dashed Dropzones */
+    .dropzone {
+      position: relative;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-warm);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .dropzone.is-standalone {
+      margin-top: 0;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--accent-copper);
+      background: #FBF3EB;
+    }
+
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: var(--accent-copper);
+      background: var(--card-ivory);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .dropzone-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .dropzone-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--bg-latte);
+      color: var(--accent-copper);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .dropzone-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dropzone-title {
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dropzone-sub {
+      font-size: 0.7rem;
+      color: var(--text-taupe);
+    }
+
+    .file-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-copper-soft);
+      color: var(--accent-copper);
+      font-size: 0.7rem;
+      font-weight: 700;
+      max-width: 145px;
+      flex-shrink: 0;
+    }
+
+    .file-pill-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dropzone.has-file .file-pill {
+      display: inline-flex;
+    }
+
+    .dropzone-clear {
+      position: relative;
+      z-index: 2;
+      display: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid var(--border-sand);
+      background: var(--bg-cream);
+      color: var(--text-taupe);
+      font-size: 0.78rem;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .dropzone.has-file .dropzone-clear {
+      display: inline-flex;
+    }
+
+    /* Card 02: 3-Column Inline Pill Grid */
+    .constraints-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.72fr);
+      gap: 8px;
+    }
+
+    .pill-input {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pill-input label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-taupe);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-input input {
+      width: 100%;
+      min-width: 0;
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+      background: var(--surface-warm);
+      border: 1px solid var(--border-sand);
+      border-radius: 999px;
+      padding: 7px 9px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    /* Sticky Bottom Sidebar CTA */
+    .sidebar-footer {
+      position: sticky;
+      bottom: 0;
+      padding: 14px 20px 18px;
+      background: var(--card-ivory);
+    }
+
+    .btn-cta {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--btn-roast);
+      color: var(--bg-cream);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 12px 24px -12px rgba(44, 29, 21, 0.52);
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-cta:hover:not(:disabled) {
+      background: var(--btn-roast-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-cta:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Right Main Workspace */
+    .workspace {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-left: 4px solid var(--danger-text);
+      color: var(--danger-text);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* Architectural Blueprint Empty State */
+    .blueprint-card {
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-espresso);
+      padding: 36px 34px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .blueprint-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(176, 106, 59, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(176, 106, 59, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    .blueprint-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .blueprint-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-copper);
+      background: var(--accent-copper-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .blueprint-title {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 2.2vw, 2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-espresso);
+      max-width: 680px;
+    }
+
+    .blueprint-lead {
+      margin: 0 0 28px;
+      font-size: 0.95rem;
+      color: var(--text-taupe);
+      max-width: 660px;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-tile {
+      background: rgba(255, 253, 249, 0.94);
+      border: 1px solid var(--border-sand);
+      border-left: 3px solid var(--accent-copper);
+      border-radius: 14px;
+      padding: 18px 18px 20px;
+    }
+
+    .feature-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-copper);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .feature-tile h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+    }
+
+    .feature-tile p {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-taupe);
+      line-height: 1.5;
+    }
+
+    /* Post-Generation Canvas */
+    .results-canvas {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .results-canvas.is-visible {
+      display: flex;
+    }
+
+    /* Top 4-Card KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: 16px;
+      box-shadow: var(--shadow-espresso);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-taupe);
+    }
+
+    .kpi-value {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-taupe);
+    }
+
+    .verdict-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .verdict-pass {
+      background: var(--sage-bg);
+      color: var(--sage-text);
+      border: 1px solid var(--sage-border);
+    }
+
+    .verdict-fail {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+    }
+
+    /* Interactive View-Switcher Tabs */
+    .canvas-panel {
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-espresso);
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 18px 0;
+      border-bottom: 1px solid var(--border-sand);
+      background: var(--surface-warm);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      position: relative;
+      padding: 10px 16px 12px;
+      border: none;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-taupe);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-espresso);
+    }
+
+    .tab-btn.is-active {
+      color: var(--text-espresso);
+      font-weight: 700;
+    }
+
+    .tab-btn.is-active::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 2.5px;
+      border-radius: 2px 2px 0 0;
+      background: var(--accent-copper);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 24px;
+    }
+
+    .tab-panel.is-active {
+      display: block;
+    }
+
+    /* Tab 1: Schedule Timeline */
+    .day-group {
+      margin-bottom: 22px;
+    }
+
+    .day-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-sand);
+    }
+
+    .day-title {
+      font-family: var(--font-serif);
+      font-size: 1.04rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+    }
+
+    .day-hours {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-taupe);
+      background: var(--bg-latte);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .agenda-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .agenda-card {
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-left: 4px solid var(--accent-copper);
+      border-radius: 13px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 8px 20px -16px rgba(59, 40, 30, 0.16);
+    }
+
+    .agenda-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 200px;
+      flex: 1;
+    }
+
+    .agenda-task-id {
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-copper);
+    }
+
+    .agenda-title {
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+    }
+
+    .agenda-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .time-slot-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-latte);
+      color: var(--text-espresso);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .duration-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-copper-soft);
+      color: var(--accent-copper);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Tab 2: 5-Rule Proof Audit */
+    .scorecard {
+      display: grid;
+      gap: 10px;
+    }
+
+    .rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 16px;
+      border-radius: 13px;
+      background: var(--surface-warm);
+      border: 1px solid var(--border-sand);
+    }
+
+    .rule-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rule-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-espresso);
+    }
+
+    .rule-code {
+      font-size: 0.75rem;
+      color: var(--text-taupe);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .rule-status {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .rule-pass {
+      background: var(--sage-bg);
+      color: var(--sage-text);
+      border: 1px solid var(--sage-border);
+    }
+
+    .rule-fail {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+    }
+
+    .audit-history {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-sand);
+    }
+
+    .audit-history h3 {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      color: var(--text-espresso);
+    }
+
+    .attempt-item {
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: var(--surface-warm);
+      border: 1px solid var(--border-sand);
+      border-left: 3px solid var(--accent-copper);
+      font-size: 0.83rem;
+      margin-bottom: 8px;
+    }
+
+    /* Tab 3: Extracted Tasks & Busy Slots */
+    .split-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .subpanel-title {
+      margin: 0 0 12px;
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
+      font-weight: 600;
+      color: var(--text-espresso);
+    }
+
+    .summary-quote {
+      margin: 0 0 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: var(--surface-warm);
+      border: 1px solid var(--border-sand);
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.92rem;
+      color: var(--text-espresso);
+    }
+
+    .item-stack {
+      display: grid;
+      gap: 9px;
+    }
+
+    .data-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-warm);
+      border: 1px solid var(--border-sand);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .data-card-meta {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.75rem;
+      color: var(--text-taupe);
+    }
+
+    .chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-latte);
+      color: var(--text-taupe);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .empty-inline {
+      padding: 20px 16px;
+      border-radius: 12px;
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-warm);
+      color: var(--text-taupe);
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    /* Sleek Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(250, 246, 240, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .loading-overlay.is-active {
+      display: flex;
+    }
+
+    .loading-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card-ivory);
+      border: 1px solid var(--border-sand);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-elevated);
+      padding: 28px 26px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 2.5px solid var(--bg-latte);
+      border-top-color: var(--btn-roast);
+      border-right-color: var(--accent-copper);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-card h2 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 1.28rem;
+      color: var(--text-espresso);
+    }
+
+    .loading-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-taupe);
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .topbar-inner {
+        grid-template-columns: 1fr auto;
+      }
+
+      .pipeline-bar {
+        grid-column: 1 / -1;
+        order: 3;
+        justify-self: start;
+        overflow-x: auto;
+        max-width: 100%;
+      }
+
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .feature-grid,
+      .split-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar-inner,
+      .app-shell {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .constraints-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Plan<span>Check</span></h1>
-      <div class="muted">Constraint-Verified AI Study &amp; Project Scheduler</div>
+  <!-- 1. Sticky Top App Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <path d="M8 12l2.8 2.8L16.5 9"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Plan<em>Check</em></span>
+          <span class="brand-sub">Constraint-Verified Scheduler</span>
+        </div>
+      </div>
+
+      <nav class="pipeline-bar" aria-label="4-stage scheduling pipeline">
+        <span class="pipe-step" id="pipe-01"><span class="pipe-num">01</span> Reason</span>
+        <span class="pipe-arrow">&rarr;</span>
+        <span class="pipe-step" id="pipe-02"><span class="pipe-num">02</span> Connect</span>
+        <span class="pipe-arrow">&rarr;</span>
+        <span class="pipe-step" id="pipe-03"><span class="pipe-num">03</span> Act</span>
+        <span class="pipe-arrow">&rarr;</span>
+        <span class="pipe-step" id="pipe-04"><span class="pipe-num">04</span> Prove</span>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="preset-menu-wrap">
+          <button type="button" id="presetToggle" class="btn-ghost" aria-expanded="false" aria-haspopup="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span>Load Demo Preset</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div id="presetDropdown" class="preset-dropdown" role="menu">
+            <button type="button" class="preset-item" data-preset="cs_finals" role="menuitem">
+              <span class="preset-item-title">CS Finals Week</span>
+              <span class="preset-item-sub">Algorithms, Systems &amp; past paper prep (5 days, 3.5h/day)</span>
+            </button>
+            <button type="button" class="preset-item" data-preset="hackathon" role="menuitem">
+              <span class="preset-item-title">48h Hackathon Sprint</span>
+              <span class="preset-item-sub">Spec, API build, UI polish &amp; demo deck (2 days, 6.0h/day)</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="downloadBtn" class="btn-export" disabled title="Generate a verified schedule to export .ics">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export .ics</span>
+        </button>
+      </div>
     </div>
-    <div class="badge-top">Reason &rarr; Connect &rarr; Act &rarr; Prove</div>
   </header>
 
-  <div class="grid">
-    <!-- Left Input Form -->
-    <form id="planForm" class="panel">
-      <label for="goal_text">Goal, Project Backlog, or Syllabus Notes</label>
-      <textarea id="goal_text" name="goal_text" placeholder="e.g., Prepare for Data Structures midterm: review arrays & linked lists, master stacks & queues, practice BSTs, and solve 1 past paper."></textarea>
-
-      <label for="syllabus_pdf">Upload Syllabus / Brief PDF (Optional)</label>
-      <input type="file" id="syllabus_pdf" name="syllabus_pdf" accept=".pdf" />
-
-      <div class="row">
+  <!-- 2. Asymmetric App Shell -->
+  <div class="app-shell">
+    <!-- Left Sidebar: Planner Studio -->
+    <aside class="sidebar" aria-label="Planner Studio">
+      <div class="sidebar-head">
         <div>
-          <label for="start_date">Start Date</label>
-          <input type="date" id="start_date" name="start_date" value="{{ today }}" required />
-        </div>
-        <div>
-          <label for="deadline">Target Deadline</label>
-          <input type="date" id="deadline" name="deadline" required />
+          <div class="sidebar-kicker">Planner Studio</div>
+          <h1 class="sidebar-title">Configure Brief</h1>
         </div>
       </div>
 
-      <label for="max_hours">Max Study / Work Hours Per Day</label>
-      <input type="number" id="max_hours" name="max_hours" value="3.0" step="0.5" min="0.5" max="14" required />
-
-      <label for="busy_ics">Upload Existing Calendar (.ics) to Avoid Conflicts (Optional)</label>
-      <input type="file" id="busy_ics" name="busy_ics" accept=".ics" />
-
-      <button type="submit" id="submitBtn">Generate &amp; Verify Schedule</button>
-    </form>
-
-    <!-- Right 4-Stage Pipeline Output -->
-    <div>
-      <div id="errorBanner" class="error-banner"></div>
-
-      <div class="stages">
-        <div class="stage-card">
-          <div class="stage-header">
-            <span class="stage-num">01 / Reason — Task Breakdown</span>
+      <form id="planForm" action="/generate" method="POST" enctype="multipart/form-data">
+        <!-- Card 01: Objective -->
+        <section class="step-card">
+          <div class="step-head">
+            <span class="step-label"><span class="step-badge">01</span> Objective</span>
+            <span class="step-hint">Goal or PDF syllabus</span>
           </div>
-          <div id="reasonOut" class="muted">Waiting for input...</div>
+          <textarea
+            id="goal_text"
+            name="goal_text"
+            placeholder="Describe your goal, project backlog, or study modules..."
+          ></textarea>
+
+          <div class="dropzone" id="pdfDropzone">
+            <input type="file" id="syllabus_pdf" name="syllabus_pdf" accept=".pdf" />
+            <div class="dropzone-row">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="dropzone-info">
+                <div class="dropzone-title" id="pdfTitle">Attach Syllabus PDF</div>
+                <div class="dropzone-sub" id="pdfSub">Drop .pdf or click to browse</div>
+              </div>
+              <span class="file-pill"><span class="file-pill-name" id="pdfPillName"></span></span>
+              <button type="button" class="dropzone-clear" id="pdfClear" aria-label="Remove syllabus PDF">&times;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 02: Constraints -->
+        <section class="step-card">
+          <div class="step-head">
+            <span class="step-label"><span class="step-badge">02</span> Constraints</span>
+            <span class="step-hint">Window &amp; daily cap</span>
+          </div>
+          <div class="constraints-grid">
+            <div class="pill-input">
+              <label for="start_date">Start</label>
+              <input type="date" id="start_date" name="start_date" value="{{ today }}" required />
+            </div>
+            <div class="pill-input">
+              <label for="deadline">Deadline</label>
+              <input type="date" id="deadline" name="deadline" required />
+            </div>
+            <div class="pill-input">
+              <label for="max_hours">Hrs / Day</label>
+              <input type="number" id="max_hours" name="max_hours" value="3.0" step="0.5" min="0.5" max="14" required />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 03: Existing Calendar -->
+        <section class="step-card">
+          <div class="step-head">
+            <span class="step-label"><span class="step-badge">03</span> Existing Calendar</span>
+            <span class="step-hint">Optional .ics guard</span>
+          </div>
+          <div class="dropzone is-standalone" id="icsDropzone">
+            <input type="file" id="busy_ics" name="busy_ics" accept=".ics" />
+            <div class="dropzone-row">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              </div>
+              <div class="dropzone-info">
+                <div class="dropzone-title" id="icsTitle">Upload Busy Calendar (.ics)</div>
+                <div class="dropzone-sub" id="icsSub">Prevents overlapping external events</div>
+              </div>
+              <span class="file-pill"><span class="file-pill-name" id="icsPillName"></span></span>
+              <button type="button" class="dropzone-clear" id="icsClear" aria-label="Remove busy calendar">&times;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sticky Bottom CTA -->
+        <div class="sidebar-footer">
+          <button type="submit" id="submitBtn" class="btn-cta">
+            <span>Generate &amp; Audit Schedule</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Right Main Workspace: Verification & Schedule Canvas -->
+    <main class="workspace" aria-label="Verification and Schedule Canvas">
+      <div id="errorBanner" class="error-banner" role="alert"></div>
+
+      <!-- Empty State: Architectural Blueprint Card -->
+      <section id="emptyBlueprint" class="blueprint-card">
+        <div class="blueprint-content">
+          <span class="blueprint-kicker">Verification &amp; Schedule Canvas</span>
+          <h2 class="blueprint-title">Deterministic proof meets editorial time-blocking.</h2>
+          <p class="blueprint-lead">
+            PlanCheck pairs structured LLM task decomposition with an independent Python constraint auditor. Every generated schedule must pass all five hard rules before it is cleared for calendar export.
+          </p>
+
+          <div class="feature-grid">
+            <article class="feature-tile">
+              <div class="feature-num">Rule Engine 01</div>
+              <h3>Zero-Overlap Calendar Guard</h3>
+              <p>Cross-checks every proposed block against your imported <code>.ics</code> busy slots and eliminates internal double-bookings.</p>
+            </article>
+            <article class="feature-tile">
+              <div class="feature-num">Rule Engine 02</div>
+              <h3>Daily Load &amp; Deadline Cap</h3>
+              <p>Enforces your exact hours-per-day ceiling and rejects any session extending past your target deadline timestamp.</p>
+            </article>
+            <article class="feature-tile">
+              <div class="feature-num">Rule Engine 03</div>
+              <h3>Prerequisite Auto-Repair</h3>
+              <p>Validates task dependency ordering and automatically feeds concrete Python violation logs back for self-correction.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Post-Generation Workspace -->
+      <section id="resultsCanvas" class="results-canvas" aria-live="polite">
+        <!-- Top 4-Card KPI Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Audit Verdict</span>
+            <div id="kpiVerdictBadge" class="verdict-pill verdict-pass">VERIFIED</div>
+            <span class="kpi-sub" id="kpiRetries">1 attempt</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Study / Work</span>
+            <div class="kpi-value" id="kpiTotalHours">0h</div>
+            <span class="kpi-sub" id="kpiSessionCount">0 sessions scheduled</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Active Days</span>
+            <div class="kpi-value" id="kpiActiveDays">0</div>
+            <span class="kpi-sub" id="kpiDateSpan">Across schedule window</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Daily Hour Cap</span>
+            <div class="kpi-value" id="kpiDailyCap">3.0h</div>
+            <span class="kpi-sub" id="kpiPeakDay">Peak day: 0h</span>
+          </div>
         </div>
 
-        <div class="stage-card">
-          <div class="stage-header">
-            <span class="stage-num">02 / Connect — Calendar Constraints</span>
+        <!-- Interactive View-Switcher Tabs -->
+        <div class="canvas-panel">
+          <div class="tabs-bar" role="tablist" aria-label="Schedule views">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="timeline">
+              Schedule Timeline
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audit">
+              5-Rule Proof Audit
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tasks">
+              Extracted Tasks &amp; Busy Slots
+            </button>
           </div>
-          <div id="connectOut" class="muted">No calendar parsed yet.</div>
-        </div>
 
-        <div class="stage-card">
-          <div class="stage-header">
-            <span class="stage-num">03 / Act — Proposed Schedule</span>
+          <!-- Tab 1: Schedule Timeline -->
+          <div id="tab-timeline" class="tab-panel is-active" role="tabpanel">
+            <div id="actOut"></div>
           </div>
-          <div id="actOut" class="muted">No sessions scheduled yet.</div>
-        </div>
 
-        <div class="stage-card">
-          <div class="stage-header">
-            <span class="stage-num">04 / Prove — Deterministic Verification</span>
-            <span id="verifyBadge" class="pill" style="display:none;"></span>
+          <!-- Tab 2: 5-Rule Proof Audit -->
+          <div id="tab-audit" class="tab-panel" role="tabpanel">
+            <div id="proveOut"></div>
           </div>
-          <div id="proveOut" class="muted">Python constraint checks will run automatically after scheduling.</div>
-          <button type="button" id="downloadBtn" class="btn-download" style="display:none;">Download Verified .ics Calendar</button>
+
+          <!-- Tab 3: Extracted Tasks & Busy Slots -->
+          <div id="tab-tasks" class="tab-panel" role="tabpanel">
+            <div class="split-columns">
+              <div>
+                <h3 class="subpanel-title">01 &middot; Decomposed Tasks</h3>
+                <div id="reasonOut"></div>
+              </div>
+              <div>
+                <h3 class="subpanel-title">02 &middot; Parsed .ics Busy Slots</h3>
+                <div id="connectOut"></div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sleek Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay" role="dialog" aria-modal="true" aria-labelledby="loadingTitle">
+    <div class="loading-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 id="loadingTitle">Auditing &amp; Building Schedule</h2>
+      <p id="loadingSubtitle">Stage 01 Reason &mdash; Decomposing tasks &amp; prerequisites...</p>
     </div>
   </div>
 
   <script>
-    // Default deadline to 4 days from today
     const startInput = document.getElementById("start_date");
     const deadlineInput = document.getElementById("deadline");
-    if (startInput.value) {
-      const d = new Date(startInput.value);
-      d.setDate(d.getDate() + 4);
-      deadlineInput.value = d.toISOString().split("T")[0];
+    const goalTextarea = document.getElementById("goal_text");
+    const maxHoursInput = document.getElementById("max_hours");
+
+    function addDaysToIso(isoDate, days) {
+      const base = isoDate ? new Date(`${isoDate}T00:00:00`) : new Date();
+      base.setDate(base.getDate() + days);
+      const y = base.getFullYear();
+      const m = String(base.getMonth() + 1).padStart(2, "0");
+      const d = String(base.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    if (startInput.value && !deadlineInput.value) {
+      deadlineInput.value = addDaysToIso(startInput.value, 4);
+    }
+
+    // Auto-expanding textarea
+    function autoResizeTextarea(el) {
+      el.style.height = "auto";
+      el.style.height = `${Math.min(Math.max(el.scrollHeight, 86), 240)}px`;
+    }
+    goalTextarea.addEventListener("input", () => autoResizeTextarea(goalTextarea));
+
+    // Escape helper
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getSessionHours(startStr, endStr) {
+      const start = new Date(String(startStr).replace(" ", "T"));
+      const end = new Date(String(endStr).replace(" ", "T"));
+      const hrs = (end - start) / 3600000;
+      return Number.isFinite(hrs) && hrs > 0 ? hrs : 0;
+    }
+
+    function formatHours(hrs) {
+      return Number.isInteger(hrs) ? `${hrs}h` : `${hrs.toFixed(1)}h`;
+    }
+
+    function formatDayHeading(dateStr) {
+      const parsed = new Date(`${dateStr}T00:00:00`);
+      if (Number.isNaN(parsed.getTime())) return dateStr;
+      return parsed.toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      });
+    }
+
+    function formatTimeSlice(dtStr) {
+      const parts = String(dtStr || "").split(" ");
+      return parts[1] || dtStr;
+    }
+
+    // Demo Presets dropdown
+    const presetToggle = document.getElementById("presetToggle");
+    const presetDropdown = document.getElementById("presetDropdown");
+
+    const DEMO_PRESETS = {
+      cs_finals: {
+        goal_text:
+          "Prepare for CS Finals Week: 1) Review Data Structures (trees, heaps, graph traversals), 2) Master Dynamic Programming & greedy proofs, 3) Revise Operating Systems virtual memory & concurrency, 4) Solve 2 timed past final exams and review weak spots.",
+        days: 5,
+        max_hours: "3.5",
+      },
+      hackathon: {
+        goal_text:
+          "Execute 48h Hackathon Sprint: 1) Finalize problem statement & API schema, 2) Build backend endpoints and verification logic, 3) Craft responsive frontend workspace UI, 4) Record demo video & prepare 3-minute pitch deck.",
+        days: 2,
+        max_hours: "6.0",
+      },
+    };
+
+    presetToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = presetDropdown.classList.toggle("is-open");
+      presetToggle.setAttribute("aria-expanded", String(open));
+    });
+
+    document.addEventListener("click", () => {
+      presetDropdown.classList.remove("is-open");
+      presetToggle.setAttribute("aria-expanded", "false");
+    });
+
+    document.querySelectorAll(".preset-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        const preset = DEMO_PRESETS[item.dataset.preset];
+        if (!preset) return;
+        const baseStart = startInput.value || "{{ today }}";
+        startInput.value = baseStart;
+        deadlineInput.value = addDaysToIso(baseStart, preset.days);
+        maxHoursInput.value = preset.max_hours;
+        goalTextarea.value = preset.goal_text;
+        autoResizeTextarea(goalTextarea);
+        presetDropdown.classList.remove("is-open");
+        presetToggle.setAttribute("aria-expanded", "false");
+      });
+    });
+
+    // Dropzone wiring (retains real <input type="file"> via DataTransfer)
+    function setupDropzone({ zoneId, inputId, titleId, subId, pillNameId, clearId, defaultTitle, defaultSub }) {
+      const zone = document.getElementById(zoneId);
+      const input = document.getElementById(inputId);
+      const titleEl = document.getElementById(titleId);
+      const subEl = document.getElementById(subId);
+      const pillNameEl = document.getElementById(pillNameId);
+      const clearBtn = document.getElementById(clearId);
+
+      function syncState() {
+        const file = input.files && input.files[0];
+        if (file) {
+          zone.classList.add("has-file");
+          titleEl.textContent = "File attached";
+          subEl.textContent = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+          pillNameEl.textContent = file.name;
+        } else {
+          zone.classList.remove("has-file");
+          titleEl.textContent = defaultTitle;
+          subEl.textContent = defaultSub;
+          pillNameEl.textContent = "";
+        }
+      }
+
+      input.addEventListener("change", syncState);
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add("is-dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((evt) => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove("is-dragover");
+        });
+      });
+
+      zone.addEventListener("drop", (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          const dt = new DataTransfer();
+          dt.items.add(files[0]);
+          input.files = dt.files;
+          syncState();
+        }
+      });
+
+      clearBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.value = "";
+        syncState();
+      });
+    }
+
+    setupDropzone({
+      zoneId: "pdfDropzone",
+      inputId: "syllabus_pdf",
+      titleId: "pdfTitle",
+      subId: "pdfSub",
+      pillNameId: "pdfPillName",
+      clearId: "pdfClear",
+      defaultTitle: "Attach Syllabus PDF",
+      defaultSub: "Drop .pdf or click to browse",
+    });
+
+    setupDropzone({
+      zoneId: "icsDropzone",
+      inputId: "busy_ics",
+      titleId: "icsTitle",
+      subId: "icsSub",
+      pillNameId: "icsPillName",
+      clearId: "icsClear",
+      defaultTitle: "Upload Busy Calendar (.ics)",
+      defaultSub: "Prevents overlapping external events",
+    });
+
+    // Interactive View-Switcher Tabs
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        tabButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        tabPanels.forEach((panel) => {
+          panel.classList.toggle("is-active", panel.id === `tab-${target}`);
+        });
+      });
+    });
+
+    // Live 4-stage pipeline animation in header + loading overlay
+    const pipeNodes = [
+      document.getElementById("pipe-01"),
+      document.getElementById("pipe-02"),
+      document.getElementById("pipe-03"),
+      document.getElementById("pipe-04"),
+    ];
+    const stageLabels = [
+      "Stage 01 Reason — Decomposing tasks & prerequisites...",
+      "Stage 02 Connect — Parsing busy calendar slots...",
+      "Stage 03 Act — Allocating conflict-free sessions...",
+      "Stage 04 Prove — Running 5-rule Python verification...",
+    ];
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const loadingSubtitle = document.getElementById("loadingSubtitle");
+    let stageInterval = null;
+
+    function resetPipelineBar() {
+      pipeNodes.forEach((node) => node.classList.remove("is-active", "is-done"));
+    }
+
+    function startPipelineProgress() {
+      let idx = 0;
+      resetPipelineBar();
+      pipeNodes[0].classList.add("is-active");
+      loadingSubtitle.textContent = stageLabels[0];
+      loadingOverlay.classList.add("is-active");
+
+      stageInterval = window.setInterval(() => {
+        if (idx < pipeNodes.length - 1) {
+          pipeNodes[idx].classList.remove("is-active");
+          pipeNodes[idx].classList.add("is-done");
+          idx += 1;
+          pipeNodes[idx].classList.add("is-active");
+          loadingSubtitle.textContent = stageLabels[idx];
+        }
+      }, 1400);
+    }
+
+    function finishPipelineProgress(passed) {
+      if (stageInterval) {
+        window.clearInterval(stageInterval);
+        stageInterval = null;
+      }
+      loadingOverlay.classList.remove("is-active");
+      pipeNodes.forEach((node, i) => {
+        node.classList.remove("is-active");
+        if (passed || i < 3) {
+          node.classList.add("is-done");
+        } else {
+          node.classList.add("is-active");
+        }
+      });
     }
 
     let latestIcs = "";
+    const downloadBtn = document.getElementById("downloadBtn");
 
     document.getElementById("planForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = document.getElementById("submitBtn");
+      const submitBtn = document.getElementById("submitBtn");
       const errBanner = document.getElementById("errorBanner");
-      const downloadBtn = document.getElementById("downloadBtn");
-      const verifyBadge = document.getElementById("verifyBadge");
+      const emptyBlueprint = document.getElementById("emptyBlueprint");
+      const resultsCanvas = document.getElementById("resultsCanvas");
 
       errBanner.style.display = "none";
-      downloadBtn.style.display = "none";
-      verifyBadge.style.display = "none";
-      btn.disabled = true;
-      btn.textContent = "Agent Reasoning, Scheduling & Verifying...";
+      latestIcs = "";
+      downloadBtn.disabled = true;
+      downloadBtn.classList.remove("is-ready");
+      submitBtn.disabled = true;
+      startPipelineProgress();
 
+      let pipelinePassed = false;
       try {
         const formData = new FormData(e.target);
         const res = await fetch("/generate", { method: "POST", body: formData });
@@ -166,69 +1783,195 @@
           throw new Error(data.error || "Failed to generate schedule.");
         }
 
-        // 01 Reason
         const tasks = data.reason.tasks || [];
-        document.getElementById("reasonOut").innerHTML = `
-          <div><strong>${data.reason.goal_summary || ""}</strong></div>
-          <ul class="item-list">
-            ${tasks.map(t => `<li><strong>#${t.id} ${t.title}</strong> (${t.estimated_hours}h) ${t.depends_on?.length ? `&mdash; after #${t.depends_on.join(", #")}` : ""}</li>`).join("")}
-          </ul>
-        `;
-
-        // 02 Connect
         const busy = data.connect.busy_slots || [];
-        document.getElementById("connectOut").innerHTML = busy.length
-          ? `<ul class="item-list">${busy.map(b => `<li><strong>${b.summary}</strong>: ${b.start} &rarr; ${b.end}</li>`).join("")}</ul>`
-          : `<span class="muted">0 external busy events uploaded (using clean calendar window).</span>`;
-
-        // 03 Act
-        const sessions = data.act.sessions || [];
-        document.getElementById("actOut").innerHTML = `
-          <table>
-            <thead><tr><th>Task</th><th>Start</th><th>End</th></tr></thead>
-            <tbody>
-              ${sessions.map(s => `<tr><td>#${s.task_id} ${s.title}</td><td>${s.start}</td><td>${s.end}</td></tr>`).join("")}
-            </tbody>
-          </table>
-        `;
-
-        // 04 Prove
-        const v = data.prove.verification;
+        const sessions = [...(data.act.sessions || [])].sort((a, b) =>
+          String(a.start).localeCompare(String(b.start))
+        );
+        const v = data.prove.verification || {};
         const logs = data.prove.attempt_logs || [];
-        verifyBadge.style.display = "inline-block";
-        verifyBadge.className = v.passed ? "pill pill-pass" : "pill pill-fail";
-        verifyBadge.textContent = v.passed ? `VERIFIED (${logs.length} attempt${logs.length > 1 ? "s" : ""})` : "CONFLICTS REMAIN";
+        pipelinePassed = Boolean(v.passed);
 
+        // Compute KPIs
+        let totalHours = 0;
+        const hoursByDay = {};
+        sessions.forEach((s) => {
+          const hrs = getSessionHours(s.start, s.end);
+          totalHours += hrs;
+          const day = String(s.start || "").split(" ")[0];
+          if (day) {
+            hoursByDay[day] = (hoursByDay[day] || 0) + hrs;
+          }
+        });
+        const dayEntries = Object.entries(hoursByDay);
+        const peakDayHours = dayEntries.reduce((max, [, h]) => Math.max(max, h), 0);
+
+        const kpiVerdictBadge = document.getElementById("kpiVerdictBadge");
+        kpiVerdictBadge.className = `verdict-pill ${v.passed ? "verdict-pass" : "verdict-fail"}`;
+        kpiVerdictBadge.textContent = v.passed ? "VERIFIED" : "CONFLICTS REMAIN";
+        document.getElementById("kpiRetries").textContent = `${logs.length} attempt${logs.length === 1 ? "" : "s"}`;
+
+        document.getElementById("kpiTotalHours").textContent = formatHours(Math.round(totalHours * 10) / 10);
+        document.getElementById("kpiSessionCount").textContent = `${sessions.length} session${sessions.length === 1 ? "" : "s"} scheduled`;
+
+        document.getElementById("kpiActiveDays").textContent = `${dayEntries.length} day${dayEntries.length === 1 ? "" : "s"}`;
+        document.getElementById("kpiDateSpan").textContent = `${startInput.value} to ${deadlineInput.value}`;
+
+        const capVal = parseFloat(maxHoursInput.value || "3.0");
+        document.getElementById("kpiDailyCap").textContent = `${formatHours(capVal)} / day`;
+        document.getElementById("kpiPeakDay").textContent = `Peak day: ${formatHours(Math.round(peakDayHours * 10) / 10)}`;
+
+        // Tab 1: Schedule Timeline (grouped day-by-day)
+        if (sessions.length) {
+          const grouped = new Map();
+          sessions.forEach((s) => {
+            const day = String(s.start || "").split(" ")[0] || "Scheduled";
+            if (!grouped.has(day)) grouped.set(day, []);
+            grouped.get(day).push(s);
+          });
+
+          const timelineHtml = Array.from(grouped.entries()).map(([day, items]) => {
+            const dayTotal = items.reduce((sum, item) => sum + getSessionHours(item.start, item.end), 0);
+            const cardsHtml = items.map((s) => {
+              const dur = getSessionHours(s.start, s.end);
+              return `
+                <article class="agenda-card">
+                  <div class="agenda-left">
+                    <span class="agenda-task-id">Task #${escapeHtml(s.task_id)}</span>
+                    <div class="agenda-title">${escapeHtml(s.title)}</div>
+                  </div>
+                  <div class="agenda-pills">
+                    <span class="time-slot-pill">${escapeHtml(formatTimeSlice(s.start))} &ndash; ${escapeHtml(formatTimeSlice(s.end))}</span>
+                    ${dur > 0 ? `<span class="duration-badge">${escapeHtml(formatHours(dur))}</span>` : ""}
+                  </div>
+                </article>
+              `;
+            }).join("");
+
+            return `
+              <div class="day-group">
+                <div class="day-header">
+                  <span class="day-title">${escapeHtml(formatDayHeading(day))}</span>
+                  <span class="day-hours">${escapeHtml(formatHours(Math.round(dayTotal * 10) / 10))} total</span>
+                </div>
+                <div class="agenda-list">${cardsHtml}</div>
+              </div>
+            `;
+          }).join("");
+
+          document.getElementById("actOut").innerHTML = timelineHtml;
+        } else {
+          document.getElementById("actOut").innerHTML = `<div class="empty-inline">No sessions were scheduled.</div>`;
+        }
+
+        // Tab 2: 5-Rule Proof Audit
         const checks = v.checks || {};
+        const rules = [
+          { key: "no_calendar_conflicts", title: "Zero Calendar Conflicts" },
+          { key: "no_session_overlaps", title: "Zero Double-Bookings" },
+          { key: "daily_hour_cap_ok", title: "Daily Hour Cap Respected" },
+          { key: "before_deadline", title: "Finished Before Deadline" },
+          { key: "dependencies_ok", title: "Prerequisite Order Valid" },
+        ];
+
         document.getElementById("proveOut").innerHTML = `
-          <div class="checks-grid">
-            <div class="check-box">${checks.no_calendar_conflicts ? "✅" : "❌"} Zero Calendar Conflicts</div>
-            <div class="check-box">${checks.no_session_overlaps ? "✅" : "❌"} Zero Double-Bookings</div>
-            <div class="check-box">${checks.daily_hour_cap_ok ? "✅" : "❌"} Daily Hour Cap Respected</div>
-            <div class="check-box">${checks.before_deadline ? "✅" : "❌"} Finished Before Deadline</div>
-            <div class="check-box">${checks.dependencies_ok ? "✅" : "❌"} Prerequisite Order Valid</div>
+          <div class="scorecard">
+            ${rules.map((r) => {
+              const ok = Boolean(checks[r.key]);
+              return `
+                <div class="rule-row">
+                  <div class="rule-info">
+                    <span class="rule-name">${r.title}</span>
+                    <span class="rule-code">${r.key}</span>
+                  </div>
+                  <span class="rule-status ${ok ? "rule-pass" : "rule-fail"}">${ok ? "PASS" : "FAIL"}</span>
+                </div>
+              `;
+            }).join("")}
           </div>
-          ${logs.map(l => `
-            <div class="attempt-box">
-              <strong>Attempt ${l.attempt}:</strong> ${l.passed ? "Passed all deterministic checks." : l.errors.join(" | ")}
+          ${logs.length ? `
+            <div class="audit-history">
+              <h3>Self-Correction &amp; Attempt History</h3>
+              ${logs.map((l) => `
+                <div class="attempt-item">
+                  <strong>Attempt ${escapeHtml(l.attempt)}:</strong>
+                  ${l.passed
+                    ? "Passed all 5 deterministic Python rules."
+                    : escapeHtml((l.errors || []).join(" | "))}
+                </div>
+              `).join("")}
             </div>
-          `).join("")}
+          ` : ""}
         `;
+
+        // Tab 3: Extracted Tasks & Busy Slots
+        const summaryQuote = data.reason.goal_summary
+          ? `<p class="summary-quote">${escapeHtml(data.reason.goal_summary)}</p>`
+          : "";
+        document.getElementById("reasonOut").innerHTML = `
+          ${summaryQuote}
+          <div class="item-stack">
+            ${tasks.map((t) => `
+              <div class="data-card">
+                <div>
+                  <strong>#${escapeHtml(t.id)} ${escapeHtml(t.title)}</strong>
+                  <span class="data-card-meta">
+                    ${t.depends_on && t.depends_on.length
+                      ? `Depends on: #${t.depends_on.map(escapeHtml).join(", #")}`
+                      : "No prerequisites"}
+                  </span>
+                </div>
+                <span class="chip">${escapeHtml(t.estimated_hours)}h</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+        document.getElementById("connectOut").innerHTML = busy.length
+          ? `
+            <div class="item-stack">
+              ${busy.map((b) => `
+                <div class="data-card">
+                  <div>
+                    <strong>${escapeHtml(b.summary)}</strong>
+                    <span class="data-card-meta">${escapeHtml(b.start)} &rarr; ${escapeHtml(b.end)}</span>
+                  </div>
+                  <span class="chip">Busy</span>
+                </div>
+              `).join("")}
+            </div>
+          `
+          : `<div class="empty-inline">0 external busy events uploaded (clean calendar window).</div>`;
+
+        emptyBlueprint.style.display = "none";
+        resultsCanvas.classList.add("is-visible");
 
         if (v.passed && data.ics_content) {
           latestIcs = data.ics_content;
-          downloadBtn.style.display = "block";
+          downloadBtn.disabled = false;
+          downloadBtn.classList.add("is-ready");
+          downloadBtn.title = "Download plancheck_verified_schedule.ics";
         }
       } catch (err) {
         errBanner.textContent = err.message;
         errBanner.style.display = "block";
+        resetPipelineBar();
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Generate & Verify Schedule";
+        if (errBanner.style.display !== "block") {
+          finishPipelineProgress(pipelinePassed);
+        } else {
+          if (stageInterval) {
+            window.clearInterval(stageInterval);
+            stageInterval = null;
+          }
+          loadingOverlay.classList.remove("is-active");
+        }
+        submitBtn.disabled = false;
       }
     });
 
-    document.getElementById("downloadBtn").addEventListener("click", () => {
+    downloadBtn.addEventListener("click", () => {
+      if (!latestIcs) return;
       const blob = new Blob([latestIcs], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
