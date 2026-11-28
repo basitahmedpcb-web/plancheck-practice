@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanCheck — Constraint-Verified AI Scheduler</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    header { max-width: 1200px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header span { color: var(--accent); }
+    .badge-top { background: #1e293b; border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--muted); }
+    .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 14px 0 6px; }
+    label:first-of-type { margin-top: 0; }
+    textarea, input[type="date"], input[type="number"], input[type="file"] {
+      width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      padding: 10px; border-radius: 8px; font-size: 0.9rem;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 8px;
+      background: var(--accent); color: white; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-download { background: var(--green); margin-top: 14px; }
+    .stages { display: grid; gap: 16px; }
+    .stage-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .stage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .stage-num { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .pill-pass { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .pill-fail { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .item-list { margin: 0; padding-left: 18px; color: #d1d5db; font-size: 0.9rem; line-height: 1.6; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .checks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
+    .check-box { background: #0f172a; padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; border: 1px solid var(--border); }
+    .attempt-box { background: #0f172a; border-left: 3px solid var(--accent); padding: 8px 12px; margin-top: 8px; font-size: 0.83rem; border-radius: 4px; }
+    .error-banner { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--red); color: #fca5a5; padding: 12px; border-radius: 8px; margin-bottom: 16px; display: none; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Plan<span>Check</span></h1>
+      <div class="muted">Constraint-Verified AI Study &amp; Project Scheduler</div>
+    </div>
+    <div class="badge-top">Reason &rarr; Connect &rarr; Act &rarr; Prove</div>
+  </header>
+
+  <div class="grid">
+    <!-- Left Input Form -->
+    <form id="planForm" class="panel">
+      <label for="goal_text">Goal, Project Backlog, or Syllabus Notes</label>
+      <textarea id="goal_text" name="goal_text" placeholder="e.g., Prepare for Data Structures midterm: review arrays & linked lists, master stacks & queues, practice BSTs, and solve 1 past paper."></textarea>
+
+      <label for="syllabus_pdf">Upload Syllabus / Brief PDF (Optional)</label>
+      <input type="file" id="syllabus_pdf" name="syllabus_pdf" accept=".pdf" />
+
+      <div class="row">
+        <div>
+          <label for="start_date">Start Date</label>
+          <input type="date" id="start_date" name="start_date" value="{{ today }}" required />
+        </div>
+        <div>
+          <label for="deadline">Target Deadline</label>
+          <input type="date" id="deadline" name="deadline" required />
+        </div>
+      </div>
+
+      <label for="max_hours">Max Study / Work Hours Per Day</label>
+      <input type="number" id="max_hours" name="max_hours" value="3.0" step="0.5" min="0.5" max="14" required />
+
+      <label for="busy_ics">Upload Existing Calendar (.ics) to Avoid Conflicts (Optional)</label>
+      <input type="file" id="busy_ics" name="busy_ics" accept=".ics" />
+
+      <button type="submit" id="submitBtn">Generate &amp; Verify Schedule</button>
+    </form>
+
+    <!-- Right 4-Stage Pipeline Output -->
+    <div>
+      <div id="errorBanner" class="error-banner"></div>
+
+      <div class="stages">
+        <div class="stage-card">
+          <div class="stage-header">
+            <span class="stage-num">01 / Reason — Task Breakdown</span>
+          </div>
+          <div id="reasonOut" class="muted">Waiting for input...</div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-header">
+            <span class="stage-num">02 / Connect — Calendar Constraints</span>
+          </div>
+          <div id="connectOut" class="muted">No calendar parsed yet.</div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-header">
+            <span class="stage-num">03 / Act — Proposed Schedule</span>
+          </div>
+          <div id="actOut" class="muted">No sessions scheduled yet.</div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-header">
+            <span class="stage-num">04 / Prove — Deterministic Verification</span>
+            <span id="verifyBadge" class="pill" style="display:none;"></span>
+          </div>
+          <div id="proveOut" class="muted">Python constraint checks will run automatically after scheduling.</div>
+          <button type="button" id="downloadBtn" class="btn-download" style="display:none;">Download Verified .ics Calendar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Default deadline to 4 days from today
+    const startInput = document.getElementById("start_date");
+    const deadlineInput = document.getElementById("deadline");
+    if (startInput.value) {
+      const d = new Date(startInput.value);
+      d.setDate(d.getDate() + 4);
+      deadlineInput.value = d.toISOString().split("T")[0];
+    }
+
+    let latestIcs = "";
+
+    document.getElementById("planForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const errBanner = document.getElementById("errorBanner");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const verifyBadge = document.getElementById("verifyBadge");
+
+      errBanner.style.display = "none";
+      downloadBtn.style.display = "none";
+      verifyBadge.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Agent Reasoning, Scheduling & Verifying...";
+
+      try {
+        const formData = new FormData(e.target);
+        const res = await fetch("/generate", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "Failed to generate schedule.");
+        }
+
+        // 01 Reason
+        const tasks = data.reason.tasks || [];
+        document.getElementById("reasonOut").innerHTML = `
+          <div><strong>${data.reason.goal_summary || ""}</strong></div>
+          <ul class="item-list">
+            ${tasks.map(t => `<li><strong>#${t.id} ${t.title}</strong> (${t.estimated_hours}h) ${t.depends_on?.length ? `&mdash; after #${t.depends_on.join(", #")}` : ""}</li>`).join("")}
+          </ul>
+        `;
+
+        // 02 Connect
+        const busy = data.connect.busy_slots || [];
+        document.getElementById("connectOut").innerHTML = busy.length
+          ? `<ul class="item-list">${busy.map(b => `<li><strong>${b.summary}</strong>: ${b.start} &rarr; ${b.end}</li>`).join("")}</ul>`
+          : `<span class="muted">0 external busy events uploaded (using clean calendar window).</span>`;
+
+        // 03 Act
+        const sessions = data.act.sessions || [];
+        document.getElementById("actOut").innerHTML = `
+          <table>
+            <thead><tr><th>Task</th><th>Start</th><th>End</th></tr></thead>
+            <tbody>
+              ${sessions.map(s => `<tr><td>#${s.task_id} ${s.title}</td><td>${s.start}</td><td>${s.end}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        `;
+
+        // 04 Prove
+        const v = data.prove.verification;
+        const logs = data.prove.attempt_logs || [];
+        verifyBadge.style.display = "inline-block";
+        verifyBadge.className = v.passed ? "pill pill-pass" : "pill pill-fail";
+        verifyBadge.textContent = v.passed ? `VERIFIED (${logs.length} attempt${logs.length > 1 ? "s" : ""})` : "CONFLICTS REMAIN";
+
+        const checks = v.checks || {};
+        document.getElementById("proveOut").innerHTML = `
+          <div class="checks-grid">
+            <div class="check-box">${checks.no_calendar_conflicts ? "✅" : "❌"} Zero Calendar Conflicts</div>
+            <div class="check-box">${checks.no_session_overlaps ? "✅" : "❌"} Zero Double-Bookings</div>
+            <div class="check-box">${checks.daily_hour_cap_ok ? "✅" : "❌"} Daily Hour Cap Respected</div>
+            <div class="check-box">${checks.before_deadline ? "✅" : "❌"} Finished Before Deadline</div>
+            <div class="check-box">${checks.dependencies_ok ? "✅" : "❌"} Prerequisite Order Valid</div>
+          </div>
+          ${logs.map(l => `
+            <div class="attempt-box">
+              <strong>Attempt ${l.attempt}:</strong> ${l.passed ? "Passed all deterministic checks." : l.errors.join(" | ")}
+            </div>
+          `).join("")}
+        `;
+
+        if (v.passed && data.ics_content) {
+          latestIcs = data.ics_content;
+          downloadBtn.style.display = "block";
+        }
+      } catch (err) {
+        errBanner.textContent = err.message;
+        errBanner.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate & Verify Schedule";
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([latestIcs], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "plancheck_verified_schedule.ics";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
